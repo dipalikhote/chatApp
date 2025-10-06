@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>WhatsApp-Style Chat</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <div class="chat-app">
+        <!-- Sidebar for user selection -->
+        <div class="sidebar">
+            <h3>Chats</h3>
+            <input type="text" id="searchChat" placeholder="Search or start new chat">
+            <div id="userList" class="user-list">
+                <!-- Users will be added here dynamically -->
+            </div>
+        </div>
+
+        <!-- Main chat area -->
+        <div class="chat-container">
+            <h2 id="chatTitle">Select a user to chat</h2>
+            <div id="messages" class="messages"></div>
+            <div class="input-area">
+                <input type="text" id="messageInput" placeholder="Type a message">
+                <button onclick="sendMessage()">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ws = new WebSocket("ws://localhost:8080/chat");
+        let currentUser = null;
+
+        // When a message is received
+        ws.onmessage = function(event) {
+            const data = JSON.parse(event.data); // Expecting { from: string, message: string }
+            const messagesDiv = document.getElementById("messages");
+            const messageDiv = document.createElement("div");
+            messageDiv.className = data.from === currentUser ? "message sent" : "message received";
+            messageDiv.innerHTML = `<p>${data.message}</p>`;
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight; // Auto-scroll
+        };
+
+        // Simulate user list (for now, hardcoded)
+        const users = ["Gitanjali", "Amar", "Vikas"];
+        const userListDiv = document.getElementById("userList");
+        users.forEach(user => {
+            const userDiv = document.createElement("div");
+            userDiv.className = "user";
+            userDiv.textContent = user;
+            userDiv.onclick = () => {
+                currentUser = user;
+                document.getElementById("chatTitle").textContent = `Chatting with ${user}`;
+                document.getElementById("messages").innerHTML = ""; // Clear messages
+            };
+            userListDiv.appendChild(userDiv);
+        });
+
+        // Send message
+        function sendMessage() {
+            const message = document.getElementById("messageInput").value;
+            if (message && currentUser) {
+                ws.send(JSON.stringify({ from: "You", to: currentUser, message: message }));
+                document.getElementById("messageInput").value = "";
+            }
+        }
+    </script>
+</body>
+</html>
